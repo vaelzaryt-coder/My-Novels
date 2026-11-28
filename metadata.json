@@ -1,0 +1,6 @@
+{
+  "name": "My Novel",
+  "description": "A dark-fantasy novel-writing studio with chapter and volume management, character and worldbuilding bibles, distraction-free manuscript editor, AI writing assistant, and cloud backup.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

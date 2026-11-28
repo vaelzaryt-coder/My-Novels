@@ -1,0 +1,253 @@
+{
+  "entities": {
+    "AuthorProfile": {
+      "title": "AuthorProfile",
+      "description": "Author profile, writing goals, streak statistics, and backup settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "penName": { "type": "string", "description": "Author display pen name." },
+        "bio": { "type": "string", "description": "Author biography." },
+        "avatarPreset": { "type": "string", "description": "Avatar preset or URI identifier." },
+        "dailyWordGoal": { "type": "integer", "description": "Daily word count target." },
+        "weeklyWordGoal": { "type": "integer", "description": "Weekly word count target." },
+        "currentStreak": { "type": "integer", "description": "Consecutive writing days." },
+        "todayWordCount": { "type": "integer", "description": "Words written today." },
+        "weeklyWordCount": { "type": "integer", "description": "Words written this week." },
+        "lastBackupLabel": { "type": "string", "description": "Human-readable last backup status." },
+        "backupFrequency": {
+          "type": "string",
+          "enum": ["MANUAL", "DAILY", "WEEKLY", "AFTER_SESSION", "AFTER_EDITS"]
+        },
+        "autoBackupEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "penName", "dailyWordGoal", "weeklyWordGoal", "createdAt", "updatedAt"]
+    },
+    "Novel": {
+      "title": "Novel",
+      "description": "A novel manuscript project with metadata and progress stats.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "description": { "type": "string" },
+        "genre": { "type": "string" },
+        "status": { "type": "string", "enum": ["PLANNING", "DRAFTING", "REVISING", "COMPLETED", "PUBLISHED"] },
+        "collectionName": { "type": "string" },
+        "coverKey": { "type": "string" },
+        "tags": { "type": "array" },
+        "targetWordCount": { "type": "integer" },
+        "totalWordCount": { "type": "integer" },
+        "chapterCount": { "type": "integer" },
+        "volumeCount": { "type": "integer" },
+        "favorite": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "googleDocId": { "type": "string" },
+        "lastEditedEpochMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "status", "favorite", "archived", "createdAt", "updatedAt"]
+    },
+    "Volume": {
+      "title": "Volume",
+      "description": "Volume / book division belonging to a novel.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "novelId": { "type": "string" },
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "orderIndex": { "type": "integer" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "novelId", "title", "orderIndex", "archived", "createdAt", "updatedAt"]
+    },
+    "Chapter": {
+      "title": "Chapter",
+      "description": "Manuscript chapter with rich formatted text, notes, and target word count.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "novelId": { "type": "string" },
+        "volumeId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "summary": { "type": "string" },
+        "notes": { "type": "string" },
+        "status": { "type": "string", "enum": ["OUTLINE", "DRAFT", "REVISED", "FINAL"] },
+        "orderIndex": { "type": "integer" },
+        "wordCount": { "type": "integer" },
+        "targetWordCount": { "type": "integer" },
+        "archived": { "type": "boolean" },
+        "googleDocId": { "type": "string" },
+        "lastEditedEpochMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "novelId", "title", "content", "status", "orderIndex", "archived", "createdAt", "updatedAt"]
+    },
+    "CharacterProfile": {
+      "title": "CharacterProfile",
+      "description": "Character bible profile linked to a novel and chapters.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "novelId": { "type": "string" },
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "appearance": { "type": "string" },
+        "personality": { "type": "string" },
+        "background": { "type": "string" },
+        "motivations": { "type": "string" },
+        "relationships": { "type": "string" },
+        "abilities": { "type": "string" },
+        "characterArc": { "type": "string" },
+        "importantEvents": { "type": "string" },
+        "personalNotes": { "type": "string" },
+        "portraitUri": { "type": "string" },
+        "linkedChapterIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "createdAt", "updatedAt"]
+    },
+    "WorldEntry": {
+      "title": "WorldEntry",
+      "description": "Worldbuilding encyclopedia entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "novelId": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": ["LOCATIONS", "KINGDOMS", "FACTIONS", "MAGIC_SYSTEMS", "SPECIES", "HISTORY", "RELIGIONS", "ARTIFACTS", "TERMINOLOGY"]
+        },
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "details": { "type": "string" },
+        "linkedEntityRefs": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "title", "createdAt", "updatedAt"]
+    },
+    "StoryPlanItem": {
+      "title": "StoryPlanItem",
+      "description": "Outline, timeline event, scene card, subplot, or research entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "novelId": { "type": "string" },
+        "kind": { "type": "string", "enum": ["OUTLINE", "TIMELINE_EVENT", "SCENE_CARD", "ARC", "SUBPLOT", "RESEARCH"] },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "chronologyOrder": { "type": "integer" },
+        "eraOrTimestamp": { "type": "string" },
+        "statusLabel": { "type": "string" },
+        "linkedChapterId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "kind", "title", "chronologyOrder", "createdAt", "updatedAt"]
+    },
+    "QuickNote": {
+      "title": "QuickNote",
+      "description": "Quick idea capture note or inbox item.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "inbox": { "type": "boolean" },
+        "linkedNovelId": { "type": "string" },
+        "linkedChapterId": { "type": "string" },
+        "linkedTargetLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "inbox", "createdAt", "updatedAt"]
+    },
+    "WritingActivity": {
+      "title": "WritingActivity",
+      "description": "Writing session log and recent studio activity.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "novelId": { "type": "string" },
+        "chapterId": { "type": "string" },
+        "title": { "type": "string" },
+        "actionType": { "type": "string", "enum": ["EDITED", "CREATED", "EXPORTED", "BACKED_UP", "SESSION"] },
+        "wordsWritten": { "type": "integer" },
+        "durationMinutes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "actionType", "wordsWritten", "durationMinutes", "createdAt"]
+    },
+    "BackupRecord": {
+      "title": "BackupRecord",
+      "description": "Record of cloud, Google Drive, or Google Docs backups and exports.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "label": { "type": "string" },
+        "provider": { "type": "string", "enum": ["CLOUD_STUDIO", "GOOGLE_DRIVE", "GOOGLE_DOCS", "LOCAL_FILE"] },
+        "scope": { "type": "string", "enum": ["FULL_LIBRARY", "NOVEL", "VOLUME", "CHAPTER"] },
+        "remoteId": { "type": "string" },
+        "remoteUrl": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "status": { "type": "string", "enum": ["COMPLETED", "FAILED"] },
+        "errorMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "label", "provider", "scope", "sizeBytes", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/AuthorProfile" },
+      "description": "Author profile, writing goals, and backup configuration."
+    },
+    "/users/{userId}/novels/{novelId}": {
+      "schema": { "$ref": "#/entities/Novel" },
+      "description": "User-owned novels."
+    },
+    "/users/{userId}/volumes/{volumeId}": {
+      "schema": { "$ref": "#/entities/Volume" },
+      "description": "Volumes belonging to user's novels."
+    },
+    "/users/{userId}/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/Chapter" },
+      "description": "Chapters and manuscript content belonging to user's novels."
+    },
+    "/users/{userId}/characters/{characterId}": {
+      "schema": { "$ref": "#/entities/CharacterProfile" },
+      "description": "Character bible profiles."
+    },
+    "/users/{userId}/worldEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/WorldEntry" },
+      "description": "Worldbuilding encyclopedia entries."
+    },
+    "/users/{userId}/storyPlans/{planId}": {
+      "schema": { "$ref": "#/entities/StoryPlanItem" },
+      "description": "Story outlines, timelines, scene cards, arcs, and research."
+    },
+    "/users/{userId}/quickNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/QuickNote" },
+      "description": "Quick notes and idea inbox."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/WritingActivity" },
+      "description": "Writing sessions and recent activity log."
+    },
+    "/users/{userId}/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/BackupRecord" },
+      "description": "Backup and export history records."
+    }
+  }
+}

@@ -1,0 +1,425 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalBoundedString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isBoundedStringList(data, field, maxItems) {
+      return !(field in data) || (
+        data[field] is list &&
+        data[field].size() <= maxItems &&
+        (data[field].size() == 0 || data[field][0] is string)
+      );
+    }
+
+    function isValidAuthorProfile(data, userId) {
+      return data.userId == userId &&
+        isBoundedString(data.penName, 1, 60) &&
+        isOptionalBoundedString(data, 'bio', 500) &&
+        isOptionalBoundedString(data, 'avatarPreset', 64) &&
+        data.dailyWordGoal is int && data.dailyWordGoal >= 1 && data.dailyWordGoal <= 100000 &&
+        data.weeklyWordGoal is int && data.weeklyWordGoal >= 1 && data.weeklyWordGoal <= 1000000 &&
+        (!('currentStreak' in data) || (data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 10000)) &&
+        (!('todayWordCount' in data) || (data.todayWordCount is int && data.todayWordCount >= 0 && data.todayWordCount <= 1000000)) &&
+        (!('weeklyWordCount' in data) || (data.weeklyWordCount is int && data.weeklyWordCount >= 0 && data.weeklyWordCount <= 5000000)) &&
+        isOptionalBoundedString(data, 'lastBackupLabel', 120) &&
+        (!('backupFrequency' in data) || data.backupFrequency in ['MANUAL', 'DAILY', 'WEEKLY', 'AFTER_SESSION', 'AFTER_EDITS']) &&
+        (!('autoBackupEnabled' in data) || data.autoBackupEnabled is bool);
+    }
+
+    function isValidNovel(data, userId) {
+      return data.userId == userId &&
+        isBoundedString(data.title, 1, 120) &&
+        isOptionalBoundedString(data, 'subtitle', 160) &&
+        isOptionalBoundedString(data, 'description', 2000) &&
+        isOptionalBoundedString(data, 'genre', 60) &&
+        data.status in ['PLANNING', 'DRAFTING', 'REVISING', 'COMPLETED', 'PUBLISHED'] &&
+        isOptionalBoundedString(data, 'collectionName', 80) &&
+        isOptionalBoundedString(data, 'coverKey', 300) &&
+        isBoundedStringList(data, 'tags', 12) &&
+        (!('targetWordCount' in data) || (data.targetWordCount is int && data.targetWordCount >= 0 && data.targetWordCount <= 5000000)) &&
+        (!('totalWordCount' in data) || (data.totalWordCount is int && data.totalWordCount >= 0 && data.totalWordCount <= 5000000)) &&
+        (!('chapterCount' in data) || (data.chapterCount is int && data.chapterCount >= 0 && data.chapterCount <= 5000)) &&
+        (!('volumeCount' in data) || (data.volumeCount is int && data.volumeCount >= 0 && data.volumeCount <= 500)) &&
+        data.favorite is bool &&
+        data.archived is bool &&
+        isOptionalBoundedString(data, 'googleDocId', 128) &&
+        (!('lastEditedEpochMs' in data) || (data.lastEditedEpochMs is int && data.lastEditedEpochMs >= 0));
+    }
+
+    function isValidVolume(data, userId) {
+      return data.userId == userId &&
+        isBoundedString(data.novelId, 1, 128) &&
+        isBoundedString(data.title, 1, 120) &&
+        isOptionalBoundedString(data, 'summary', 1000) &&
+        data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 10000 &&
+        data.archived is bool;
+    }
+
+    function isValidChapter(data, userId) {
+      return data.userId == userId &&
+        isBoundedString(data.novelId, 1, 128) &&
+        isOptionalBoundedString(data, 'volumeId', 128) &&
+        isBoundedString(data.title, 1, 140) &&
+        isBoundedString(data.content, 0, 400000) &&
+        isOptionalBoundedString(data, 'summary', 2000) &&
+        isOptionalBoundedString(data, 'notes', 4000) &&
+        data.status in ['OUTLINE', 'DRAFT', 'REVISED', 'FINAL'] &&
+        data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 10000 &&
+        (!('wordCount' in data) || (data.wordCount is int && data.wordCount >= 0 && data.wordCount <= 500000)) &&
+        (!('targetWordCount' in data) || (data.targetWordCount is int && data.targetWordCount >= 0 && data.targetWordCount <= 500000)) &&
+        data.archived is bool &&
+        isOptionalBoundedString(data, 'googleDocId', 128) &&
+        (!('lastEditedEpochMs' in data) || (data.lastEditedEpochMs is int && data.lastEditedEpochMs >= 0));
+    }
+
+    function isValidCharacterProfile(data, userId) {
+      return data.userId == userId &&
+        isOptionalBoundedString(data, 'novelId', 128) &&
+        isBoundedString(data.name, 1, 100) &&
+        isOptionalBoundedString(data, 'role', 80) &&
+        isOptionalBoundedString(data, 'appearance', 1500) &&
+        isOptionalBoundedString(data, 'personality', 1500) &&
+        isOptionalBoundedString(data, 'background', 2500) &&
+        isOptionalBoundedString(data, 'motivations', 1500) &&
+        isOptionalBoundedString(data, 'relationships', 1500) &&
+        isOptionalBoundedString(data, 'abilities', 1500) &&
+        isOptionalBoundedString(data, 'characterArc', 1500) &&
+        isOptionalBoundedString(data, 'importantEvents', 1500) &&
+        isOptionalBoundedString(data, 'personalNotes', 2000) &&
+        isOptionalBoundedString(data, 'portraitUri', 500) &&
+        isBoundedStringList(data, 'linkedChapterIds', 50);
+    }
+
+    function isValidWorldEntry(data, userId) {
+      return data.userId == userId &&
+        isOptionalBoundedString(data, 'novelId', 128) &&
+        data.category in ['LOCATIONS', 'KINGDOMS', 'FACTIONS', 'MAGIC_SYSTEMS', 'SPECIES', 'HISTORY', 'RELIGIONS', 'ARTIFACTS', 'TERMINOLOGY'] &&
+        isBoundedString(data.title, 1, 120) &&
+        isOptionalBoundedString(data, 'summary', 600) &&
+        isOptionalBoundedString(data, 'details', 5000) &&
+        isBoundedStringList(data, 'linkedEntityRefs', 50);
+    }
+
+    function isValidStoryPlanItem(data, userId) {
+      return data.userId == userId &&
+        isOptionalBoundedString(data, 'novelId', 128) &&
+        data.kind in ['OUTLINE', 'TIMELINE_EVENT', 'SCENE_CARD', 'ARC', 'SUBPLOT', 'RESEARCH'] &&
+        isBoundedString(data.title, 1, 140) &&
+        isOptionalBoundedString(data, 'description', 4000) &&
+        data.chronologyOrder is int && data.chronologyOrder >= 0 && data.chronologyOrder <= 100000 &&
+        isOptionalBoundedString(data, 'eraOrTimestamp', 100) &&
+        isOptionalBoundedString(data, 'statusLabel', 60) &&
+        isOptionalBoundedString(data, 'linkedChapterId', 128);
+    }
+
+    function isValidQuickNote(data, userId) {
+      return data.userId == userId &&
+        isBoundedString(data.title, 1, 140) &&
+        isOptionalBoundedString(data, 'body', 8000) &&
+        data.inbox is bool &&
+        isOptionalBoundedString(data, 'linkedNovelId', 128) &&
+        isOptionalBoundedString(data, 'linkedChapterId', 128) &&
+        isOptionalBoundedString(data, 'linkedTargetLabel', 120);
+    }
+
+    function isValidWritingActivity(data, userId) {
+      return data.userId == userId &&
+        isOptionalBoundedString(data, 'novelId', 128) &&
+        isOptionalBoundedString(data, 'chapterId', 128) &&
+        isBoundedString(data.title, 1, 140) &&
+        data.actionType in ['EDITED', 'CREATED', 'EXPORTED', 'BACKED_UP', 'SESSION'] &&
+        data.wordsWritten is int && data.wordsWritten >= 0 && data.wordsWritten <= 500000 &&
+        data.durationMinutes is int && data.durationMinutes >= 0 && data.durationMinutes <= 1440;
+    }
+
+    function isValidBackupRecord(data, userId) {
+      return data.userId == userId &&
+        isBoundedString(data.label, 1, 140) &&
+        data.provider in ['CLOUD_STUDIO', 'GOOGLE_DRIVE', 'GOOGLE_DOCS', 'LOCAL_FILE'] &&
+        data.scope in ['FULL_LIBRARY', 'NOVEL', 'VOLUME', 'CHAPTER'] &&
+        isOptionalBoundedString(data, 'remoteId', 256) &&
+        isOptionalBoundedString(data, 'remoteUrl', 512) &&
+        data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 1000000000 &&
+        data.status in ['COMPLETED', 'FAILED'] &&
+        isOptionalBoundedString(data, 'errorMessage', 500);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'penName', 'dailyWordGoal', 'weeklyWordGoal', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'userId', 'penName', 'bio', 'avatarPreset', 'dailyWordGoal', 'weeklyWordGoal',
+          'currentStreak', 'todayWordCount', 'weeklyWordCount', 'lastBackupLabel',
+          'backupFrequency', 'autoBackupEnabled', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidAuthorProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidAuthorProfile(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'penName', 'bio', 'avatarPreset', 'dailyWordGoal', 'weeklyWordGoal',
+          'currentStreak', 'todayWordCount', 'weeklyWordCount', 'lastBackupLabel',
+          'backupFrequency', 'autoBackupEnabled', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /novels/{novelId} {
+        allow get: if isOwner(userId) && isValidId(novelId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(novelId) &&
+          incoming().keys().hasAll(['userId', 'title', 'status', 'favorite', 'archived', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly([
+            'userId', 'title', 'subtitle', 'description', 'genre', 'status', 'collectionName',
+            'coverKey', 'tags', 'targetWordCount', 'totalWordCount', 'chapterCount', 'volumeCount',
+            'favorite', 'archived', 'googleDocId', 'lastEditedEpochMs', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidNovel(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(novelId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidNovel(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'subtitle', 'description', 'genre', 'status', 'collectionName',
+            'coverKey', 'tags', 'targetWordCount', 'totalWordCount', 'chapterCount', 'volumeCount',
+            'favorite', 'archived', 'googleDocId', 'lastEditedEpochMs', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(novelId);
+      }
+
+      match /volumes/{volumeId} {
+        allow get: if isOwner(userId) && isValidId(volumeId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(volumeId) &&
+          incoming().keys().hasAll(['userId', 'novelId', 'title', 'orderIndex', 'archived', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly([
+            'userId', 'novelId', 'title', 'summary', 'orderIndex', 'archived', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidVolume(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(volumeId) &&
+          incoming().userId == existing().userId &&
+          incoming().novelId == existing().novelId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidVolume(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'summary', 'orderIndex', 'archived', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(volumeId);
+      }
+
+      match /chapters/{chapterId} {
+        allow get: if isOwner(userId) && isValidId(chapterId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(chapterId) &&
+          incoming().keys().hasAll(['userId', 'novelId', 'title', 'content', 'status', 'orderIndex', 'archived', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly([
+            'userId', 'novelId', 'volumeId', 'title', 'content', 'summary', 'notes', 'status',
+            'orderIndex', 'wordCount', 'targetWordCount', 'archived', 'googleDocId',
+            'lastEditedEpochMs', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidChapter(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(chapterId) &&
+          incoming().userId == existing().userId &&
+          incoming().novelId == existing().novelId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidChapter(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'volumeId', 'title', 'content', 'summary', 'notes', 'status',
+            'orderIndex', 'wordCount', 'targetWordCount', 'archived', 'googleDocId',
+            'lastEditedEpochMs', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(chapterId);
+      }
+
+      match /characters/{characterId} {
+        allow get: if isOwner(userId) && isValidId(characterId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(characterId) &&
+          incoming().keys().hasAll(['userId', 'name', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly([
+            'userId', 'novelId', 'name', 'role', 'appearance', 'personality', 'background',
+            'motivations', 'relationships', 'abilities', 'characterArc', 'importantEvents',
+            'personalNotes', 'portraitUri', 'linkedChapterIds', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidCharacterProfile(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(characterId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidCharacterProfile(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'novelId', 'name', 'role', 'appearance', 'personality', 'background',
+            'motivations', 'relationships', 'abilities', 'characterArc', 'importantEvents',
+            'personalNotes', 'portraitUri', 'linkedChapterIds', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(characterId);
+      }
+
+      match /worldEntries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(entryId) &&
+          incoming().keys().hasAll(['userId', 'category', 'title', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly([
+            'userId', 'novelId', 'category', 'title', 'summary', 'details', 'linkedEntityRefs',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidWorldEntry(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(entryId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidWorldEntry(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'novelId', 'category', 'title', 'summary', 'details', 'linkedEntityRefs', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /storyPlans/{planId} {
+        allow get: if isOwner(userId) && isValidId(planId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(planId) &&
+          incoming().keys().hasAll(['userId', 'kind', 'title', 'chronologyOrder', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly([
+            'userId', 'novelId', 'kind', 'title', 'description', 'chronologyOrder',
+            'eraOrTimestamp', 'statusLabel', 'linkedChapterId', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidStoryPlanItem(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(planId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidStoryPlanItem(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'novelId', 'kind', 'title', 'description', 'chronologyOrder',
+            'eraOrTimestamp', 'statusLabel', 'linkedChapterId', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(planId);
+      }
+
+      match /quickNotes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(noteId) &&
+          incoming().keys().hasAll(['userId', 'title', 'inbox', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly([
+            'userId', 'title', 'body', 'inbox', 'linkedNovelId', 'linkedChapterId',
+            'linkedTargetLabel', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidQuickNote(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(noteId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidQuickNote(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'body', 'inbox', 'linkedNovelId', 'linkedChapterId',
+            'linkedTargetLabel', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(sessionId) &&
+          incoming().keys().hasAll(['userId', 'title', 'actionType', 'wordsWritten', 'durationMinutes', 'createdAt']) &&
+          incoming().keys().hasOnly([
+            'userId', 'novelId', 'chapterId', 'title', 'actionType',
+            'wordsWritten', 'durationMinutes', 'createdAt'
+          ]) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          isValidWritingActivity(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      match /backups/{backupId} {
+        allow get: if isOwner(userId) && isValidId(backupId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(backupId) &&
+          incoming().keys().hasAll(['userId', 'label', 'provider', 'scope', 'sizeBytes', 'status', 'createdAt']) &&
+          incoming().keys().hasOnly([
+            'userId', 'label', 'provider', 'scope', 'remoteId', 'remoteUrl',
+            'sizeBytes', 'status', 'errorMessage', 'createdAt'
+          ]) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          isValidBackupRecord(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(backupId);
+      }
+    }
+  }
+}

@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>My Novel — Studio</title>
+<style>
+  :root {
+    --void: #05070d;
+    --navy: #0a0f1f;
+    --slate: #10172b;
+    --indigo: #161f38;
+    --border: #253256;
+    --royal: #3a66d8;
+    --royal-glow: #7fa3ff;
+    --orchid: #261734;
+    --violet: #8b6ab8;
+    --orchid-mist: #cbb8ea;
+    --crimson: #b83348;
+    --text: #f3efe6;
+    --silver: #b4bdcb;
+    --ash: #79839a;
+    --emerald: #4e8c73;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--void); color: var(--text); font-family: var(--sans); height: 100%; }
+  body.parchment-editor .editor-surface { background: #f6f1e7; color: #181c26; }
+  body.parchment-editor .editor-surface input,
+  body.parchment-editor .editor-surface textarea { color: #181c26; }
+  .app-shell { display: flex; flex-direction: column; height: 100vh; max-width: 1200px; margin: 0 auto; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; background: var(--navy); border-bottom: 1px solid var(--border);
+    gap: 10px; flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .emblem {
+    width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--royal);
+    background: linear-gradient(135deg, var(--indigo), var(--orchid));
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--serif); font-weight: bold; color: var(--royal-glow); flex-shrink: 0;
+  }
+  .brand-title { font-family: var(--serif); font-size: 1.05rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand-sub { font-size: 0.7rem; color: var(--royal-glow); letter-spacing: 0.08em; text-transform: uppercase; font-family: var(--mono); }
+  .main-scroll { flex: 1; overflow-y: auto; padding: 16px; padding-bottom: 84px; }
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+    background: var(--navy); border-top: 1px solid var(--border);
+    display: flex; justify-content: space-around; padding: 6px 4px;
+    max-width: 1200px; margin: 0 auto;
+  }
+  .nav-btn {
+    background: none; border: none; color: var(--silver); font-size: 0.72rem;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 6px 10px; border-radius: 12px; cursor: pointer; min-width: 58px;
+  }
+  .nav-btn.active { background: rgba(58,102,216,0.22); color: var(--text); }
+  .nav-btn.active .nav-dot { color: var(--royal-glow); }
+  .card {
+    background: linear-gradient(180deg, rgba(22,31,56,0.88), rgba(16,23,43,0.96));
+    border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px;
+  }
+  .hero-card {
+    background: linear-gradient(135deg, rgba(5,7,13,0.95), rgba(10,15,31,0.9), rgba(38,23,52,0.86));
+    border: 1px solid var(--border); border-radius: 20px; padding: 18px; margin-bottom: 16px;
+  }
+  h1, h2, h3 { font-family: var(--serif); margin: 0 0 6px; font-weight: 600; }
+  .muted { color: var(--silver); font-size: 0.86rem; }
+  .mono { font-family: var(--mono); font-size: 0.76rem; color: var(--royal-glow); }
+  .pill {
+    display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.72rem;
+    background: rgba(58,102,216,0.2); border: 1px solid rgba(58,102,216,0.5); color: var(--text);
+  }
+  .pill.crimson { background: rgba(184,51,72,0.24); border-color: rgba(184,51,72,0.6); }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .btn {
+    background: var(--royal); color: var(--text); border: none; border-radius: 12px;
+    padding: 11px 16px; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px;
+  }
+  .btn.outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn.crimson { background: var(--crimson); }
+  .btn.sm { padding: 7px 12px; min-height: 36px; font-size: 0.78rem; }
+  .input, textarea, select {
+    width: 100%; background: var(--navy); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    font-family: var(--sans); font-size: 0.9rem; outline: none;
+  }
+  .input:focus, textarea:focus { border-color: var(--royal); }
+  .progress-track { width: 100%; height: 6px; border-radius: 999px; background: var(--indigo); overflow: hidden; margin: 8px 0; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--royal), var(--violet)); }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .chip {
+    background: var(--indigo); color: var(--silver); border: 1px solid var(--border);
+    border-radius: 999px; padding: 6px 12px; font-size: 0.78rem; cursor: pointer;
+  }
+  .chip.active { background: rgba(58,102,216,0.28); border-color: var(--royal); color: var(--text); }
+  .editor-wrap { display: flex; flex-direction: column; height: 100%; }
+  .editor-toolbar {
+    display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 8px 12px;
+    background: var(--navy); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  }
+  .editor-surface { flex: 1; padding: 18px; overflow-y: auto; background: var(--void); }
+  .editor-title-input {
+    width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--border);
+    color: inherit; font-family: var(--serif); font-size: 1.5rem; font-weight: 700;
+    padding: 6px 0 10px; margin-bottom: 14px; outline: none;
+  }
+  .editor-body-input {
+    width: 100%; min-height: 55vh; background: transparent; border: none; resize: none;
+    color: inherit; font-family: var(--serif); font-size: 1.08rem; line-height: 1.75; outline: none;
+  }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(5,7,13,0.82); z-index: 50;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto;
+    background: var(--slate); border: 1px solid var(--border); border-radius: 18px; padding: 20px;
+  }
+  .toast {
+    position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%);
+    background: var(--indigo); color: var(--text); border: 1px solid var(--royal);
+    padding: 10px 16px; border-radius: 12px; font-size: 0.84rem; z-index: 60;
+    display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+  .toast.show { display: block; }
+  .cover-badge {
+    width: 68px; height: 98px; border-radius: 10px; flex-shrink: 0;
+    background: linear-gradient(155deg, #1b2c5c, #261734 65%, #3d1422);
+    border: 1px solid var(--royal); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; padding: 6px;
+    font-family: var(--serif); font-size: 0.72rem; color: var(--text);
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <div class="emblem">MN</div>
+      <div style="min-width:0">
+        <div class="brand-sub">My Novel Studio</div>
+        <div class="brand-title" id="header-author">Welcome, Vaelen Noctis</div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn outline sm" onclick="navigate('search')">Search</button>
+      <button class="btn sm" onclick="openCreateNovelModal()">+ Novel</button>
+    </div>
+  </header>
+
+  <main class="main-scroll" id="view-root"></main>
+
+  <nav class="bottom-nav" id="bottom-nav">
+    <button class="nav-btn active" data-tab="dashboard" onclick="navigate('dashboard')"><span class="nav-dot">◆</span><span>Dashboard</span></button>
+    <button class="nav-btn" data-tab="library" onclick="navigate('library')"><span class="nav-dot">▤</span><span>Library</span></button>
+    <button class="nav-btn" data-tab="workspace" onclick="navigate('workspace')"><span class="nav-dot">✦</span><span>Bible</span></button>
+    <button class="nav-btn" data-tab="backup" onclick="navigate('backup')"><span class="nav-dot">⇅</span><span>Backup</span></button>
+    <button class="nav-btn" data-tab="profile" onclick="navigate('profile')"><span class="nav-dot">⚙</span><span>Settings</span></button>
+  </nav>
+</div>
+
+<div class="modal-backdrop" id="modal-backdrop">
+  <div class="modal-box" id="modal-box"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  var STORAGE_KEY = "mynovel_studio_v1";
+
+  function countWords(str) {
+    if (!str || !str.trim()) return 0;
+    return str.trim().split(/\s+/).length;
+  }
+
+  function makeId(prefix) {
+    return prefix + "_" + Math.random().toString(36).slice(2, 10);
+  }
+
+  function esc(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function defaultData() {
+    var novelId = "novel_tuo";
+    var v1 = "vol_tuo_1";
+    var v2 = "vol_tuo_2";
+    var c1 = "Ashfall Over the Bastion.\n\nThe frost never melted on the obsidian battlements of Veyneholm—it only blackened with chimney soot and old oaths. Kaelen stood where the Seventh Banner once hung, watching the blue lanterns flicker across the frozen moat below.\n\n\"They struck your name from the Marble Registry,\" Seraphina said quietly from the archway. \"Even the bell-keepers pretend they never heard the Unsung Horn.\"";
+    var c2 = "Beneath the Velvet Catacombs, the royal sigils still bled faintly under moonlight.\n\n* * *\n\n\"An oath broken by a crown does not vanish,\" Kaelen whispered. \"It waits for winter.\"";
+    var c3 = "Outlines for the northern exile, the forging of the Blue Orchid Blade, and the first trial of the Ashen Court.";
+    return {
+      profile: {
+        penName: "Vaelen Noctis",
+        bio: "Chronicler of fractured kingdoms and fallen oaths.",
+        dailyGoal: 1500,
+        weeklyGoal: 10000,
+        todayWords: 840,
+        weeklyWords: 6420,
+        streak: 7,
+        fontSizePx: 17,
+        parchmentMode: false
+      },
+      novels: [
+        {
+          id: novelId,
+          title: "The Unsung One: Vengeance of the Fallen Hero",
+          subtitle: "Book I of the Midnight Oath Cycle",
+          genre: "Dark Fantasy",
+          status: "Drafting",
+          collection: "Midnight Oath Cycle",
+          description: "Exiled and erased from history after saving the realm, a disgraced champion rises from the ash-wards to dismantle the corrupted throne.",
+          targetWords: 110000,
+          favorite: true,
+          archived: false,
+          updatedAt: Date.now()
+        }
+      ],
+      volumes: [
+        { id: v1, novelId: novelId, title: "Volume I: Ashes of the Registry", summary: "Betrayal, exile, and the first return to Veyneholm.", order: 0 },
+        { id: v2, novelId: novelId, title: "Volume II: Crown of Black Orchid", summary: "Gathering the forgotten knights and breaching the Obsidian Court.", order: 1 }
+      ],
+      chapters: [
+        { id: "chap_1", novelId: novelId, volumeId: v1, title: "Chapter I: The Erasure of Bells", status: "Revised", summary: "Kaelen returns to the battlements on the night his name is carved out of history.", notes: "Keep frost and blue lantern motif consistent.", content: c1, order: 0, updatedAt: Date.now() },
+        { id: "chap_2", novelId: novelId, volumeId: v1, title: "Chapter II: Oaths in the Catacombs", status: "Draft", summary: "Seraphina reveals the hidden ledger beneath the cathedral.", notes: "Foreshadow Lord Malakor's silver seal.", content: c2, order: 1, updatedAt: Date.now() - 3600000 },
+        { id: "chap_3", novelId: novelId, volumeId: v2, title: "Chapter III: The Blue Orchid Forge", status: "Outline", summary: "Crossing the frozen marsh toward the last loyal smithy.", notes: "Introduce crimson eclipse omen.", content: c3, order: 2, updatedAt: Date.now() - 7200000 }
+      ],
+      characters: [
+        { id: "char_kaelen", novelId: novelId, name: "Kaelen Veyne", role: "Fallen Protagonist", appearance: "Ash-grey cloak, obsidian pauldrons, pale scar across left brow.", personality: "Stoic, calculating, quietly haunted.", motivations: "Expose the High Regents and restore the silenced legion.", abilities: "Astral Blue Bladework & Rune-forged resilience.", arc: "From vengeful ghost to reluctant sovereign." },
+        { id: "char_seraphina", novelId: novelId, name: "Seraphina Duskveil", role: "Archivist & Ally", appearance: "Midnight violet velvet vestments, silver ink-stained fingers.", personality: "Sharp-witted, loyal, secretive.", motivations: "Preserve the banned chronicles of the First War.", abilities: "Cipher mastery and shadow-veil alchemy.", arc: "Learns to fight rather than only record history." },
+        { id: "char_malakor", novelId: novelId, name: "High Regent Malakor", role: "Primary Antagonist", appearance: "Crimson-trimmed royal mantle, alabaster mask.", personality: "Charming, ruthless, obsessed with legacy.", motivations: "Erase every witness of the usurpation.", abilities: "Blood-contract sorcery & imperial command.", arc: "Slow unraveling as truth spreads across the realm." }
+      ],
+      worldEntries: [
+        { id: "w1", novelId: novelId, category: "Kingdoms & Nations", title: "Principality of Veyneholm", summary: "Obsidian-walled capital built above geothermal vaults.", details: "Lit eternally by royal blue aether lamps; ruled by the High Regency." },
+        { id: "w2", novelId: novelId, category: "Magic Systems", title: "Oathbound Aether", summary: "Sorcery fueled by sworn vows and memory sacrifices.", details: "Breaking an Oathbound seal scars the caster in crimson glass." },
+        { id: "w3", novelId: novelId, category: "Items & Artifacts", title: "The Blue Orchid Blade", summary: "Shattered relic forged to sever false crowns.", details: "Hums softly when near royal bloodlines." }
+      ],
+      storyPlans: [
+        { id: "sp1", novelId: novelId, kind: "Story Outline", title: "Act I: The Return from Winter", description: "Kaelen infiltrates Veyneholm, reunites with Seraphina, and steals the Unburnt Ledger.", order: 1 },
+        { id: "sp2", novelId: novelId, kind: "Plot Timeline", title: "Year 412 — The Siege of Frostgate", description: "Malakor seals the gates and blames Kaelen for the legion's disappearance.", order: 2 }
+      ],
+      quickNotes: [
+        { id: "qn1", title: "Motif: Crimson Eclipse", body: "Whenever Malakor signs a decree, have ink resemble drying blood under torchlight.", inbox: true }
+      ],
+      activities: [
+        { id: "act1", title: "Chapter I: The Erasure of Bells", action: "EDITED", words: 840 }
+      ]
+    };
+  }
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultData();
+      var parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.novels)) return defaultData();
+      return parsed;
+    } catch (e) {
+      return defaultData();
+    }
+  }
+
+  var state = loadState();
+  var ui = {
+    route: "dashboard",
+    novelId: state.novels[0] ? state.novels[0].id : "",
+    chapterId: state.chapters[0] ? state.chapters[0].id : "",
+    workspaceTab: "characters",
+    libQuery: "",
+    libStatus: "All",
+    libFavOnly: false,
+    libGrid: false,
+    searchQuery: "",
+    focusMode: false,
+    pomodoroSec: 0,
+    pomodoroTimer: null,
+    undoStack: [],
+    redoStack: []
+  };
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    document.getElementById("header-author").textContent = "Welcome, " + state.profile.penName;
+    document.body.classList.toggle("parchment-editor", !!state.profile.parchmentMode);
+  }
+
+  function toast(msg) {
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.classList.remove("show"); }, 2600);
+  }
+
+  function novelStats(novelId) {
+    var chaps = state.chapters.filter(function (c) { return c.novelId === novelId; });
+    var vols = state.volumes.filter(function (v) { return v.novelId === novelId; });
+    var words = chaps.reduce(function (acc, c) { return acc + countWords(c.content); }, 0);
+    return { words: words, chapters: chaps.length, volumes: vols.length };
+  }
+
+  window.navigate = function (route, param1, param2) {
+    ui.route = route;
+    if (param1) ui.novelId = param1;
+    if (param2) ui.chapterId = param2;
+    if (route === "editor") {
+      var ch = state.chapters.find(function (c) { return c.id === ui.chapterId; });
+      ui.undoStack = ch ? [ch.content] : [];
+      ui.redoStack = [];
+    }
+    var nav = document.getElementById("bottom-nav");
+    var topbar = document.getElementById("topbar");
+    var hideChrome = route === "editor";
+    nav.style.display = hideChrome ? "none" : "flex";
+    topbar.style.display = hideChrome ? "none" : "flex";
+    Array.prototype.forEach.call(nav.querySelectorAll(".nav-btn"), function (b) {
+      b.classList.toggle("active", b.getAttribute("data-tab") === route);
+    });
+    render();
+  };
+
+  function openModal(html) {
+    document.getElementById("modal-box").innerHTML = html;
+    document.getElementById("modal-backdrop").classList.add("open");
+  }
+  window.closeModal = function () {
+    document.getElementById("modal-backdrop").classList.remove("open");
+  };
+
+  window.openCreateNovelModal = function () {
+    openModal(
+      '<h3>Create New Novel</h3>' +
+      '<div style="display:grid;gap:10px;margin-top:12px;">' +
+      '<input id="mn_title" class="input" placeholder="Novel Title" />' +
+      '<input id="mn_sub" class="input" placeholder="Subtitle (Optional)" />' +
+      '<input id="mn_genre" class="input" value="Dark Fantasy" placeholder="Genre" />' +
+      '<textarea id="mn_desc" rows="3" placeholder="Synopsis / Premise"></textarea>' +
+      '<input id="mn_target" class="input" type="number" value="90000" placeholder="Target Words" />' +
+      '<div class="row" style="justify-content:flex-end;margin-top:6px;">' +
+      '<button class="btn outline" onclick="closeModal()">Cancel</button>' +
+      '<button class="btn" onclick="submitCreateNovel()">Create Novel</button>' +
+      '</div></div>'
+    );
+  };
+
+  window.submitCreateNovel = function () {
+    var title = (document.getElementById("mn_title").value || "").trim() || "Untitled Manuscript";
+    var sub = (document.getElementById("mn_sub").value || "").trim();
+    var genre = (document.getElementById("mn_genre").value || "").trim() || "Fantasy";
+    var desc = (document.getElementById("mn_desc").value || "").trim();
+    var target = parseInt(document.getElementById("mn_target").value, 10) || 85000;
+    var nid = makeId("novel");
+    var vid = makeId("vol");
+    var cid = makeId("chap");
+    state.novels.unshift({
+      id: nid, title: title, subtitle: sub, genre: genre, status: "Planning",
+      collection: "Series", description: desc, targetWords: target, favorite: false, archived: false, updatedAt: Date.now()
+    });
+    state.volumes.push({ id: vid, novelId: nid, title: "Volume I", summary: "Opening arc", order: 0 });
+    state.chapters.push({
+      id: cid, novelId: nid, volumeId: vid, title: "Chapter I", status: "Draft",
+      summary: "", notes: "", content: "Begin your story here...", order: 0, updatedAt: Date.now()
+    });
+    state.activities.unshift({ id: makeId("act"), title: title, action: "CREATED", words: 4 });
+    saveState();
+    closeModal();
+    toast("Created " + title);
+    navigate("novel", nid);
+  };
+
+  function renderDashboard() {
+    var activeNovels = state.novels.filter(function (n) { return !n.archived; });
+    var primary = activeNovels[0];
+    var latestChap = primary ? state.chapters.filter(function (c) { return c.novelId === primary.id; }).sort(function (a,b) { return b.updatedAt - a.updatedAt; })[0] : null;
+    var dailyPct = Math.min(100, Math.round((state.profile.todayWords / Math.max(1, state.profile.dailyGoal)) * 100));
+    var weeklyPct = Math.min(100, Math.round((state.profile.weeklyWords / Math.max(1, state.profile.weeklyGoal)) * 100));
+
+    var html = "";
+    if (primary) {
+      var st = novelStats(primary.id);
+      var npct = Math.min(100, Math.round((st.words / Math.max(1, primary.targetWords)) * 100));
+      html += '<div class="hero-card">' +
+        '<div class="row" style="align-items:flex-start;">' +
+        '<div class="cover-badge"><strong>TUO</strong><span style="font-size:0.62rem;color:#7fa3ff;margin-top:4px;">' + esc(primary.genre) + '</span></div>' +
+        '<div style="flex:1;min-width:180px;">' +
+        '<span class="pill crimson">' + esc(primary.status) + '</span>' +
+        '<h2 style="margin-top:8px;">' + esc(primary.title) + '</h2>' +
+        (primary.subtitle ? '<div class="muted">' + esc(primary.subtitle) + '</div>' : '') +
+        '<div class="mono" style="margin-top:6px;">' + st.words + ' words · ' + st.chapters + ' chapters · ' + st.volumes + ' volumes</div>' +
+        '</div></div>' +
+        '<div class="progress-track"><div class="progress-fill" style="width:' + npct + '%"></div></div>' +
+        '<div class="row" style="margin-top:10px;">' +
+        (latestChap ? '<button class="btn" style="flex:1;" onclick="navigate(\'editor\',\'' + primary.id + '\',\'' + latestChap.id + '\')">Continue: ' + esc(latestChap.title.split(":")[0]) + '</button>' : '') +
+        '<button class="btn outline" onclick="navigate(\'novel\',\'' + primary.id + '\')">Details</button>' +
+        '</div></div>';
+    }
+
+    html += '<div class="chip-row">' +
+      '<button class="chip" onclick="navigate(\'workspace\')">+ Quick Note & Bible</button>' +
+      '<button class="chip" onclick="navigate(\'backup\')">Export / Backup</button>' +
+      '<button class="chip" onclick="navigate(\'library\')">All Novels (' + activeNovels.length + ')</button>' +
+      '</div>';
+
+    html += '<div class="card"><div class="between"><h3>Writing Progress & Goals</h3>' +
+      '<button class="btn outline sm" onclick="openGoalsModal()">Edit Targets</button></div>' +
+      '<div class="grid-2" style="margin-top:10px;">' +
+      '<div><div class="muted">Daily Words</div><strong>' + state.profile.todayWords + ' / ' + state.profile.dailyGoal + '</strong><div class="progress-track"><div class="progress-fill" style="width:' + dailyPct + '%"></div></div></div>' +
+      '<div><div class="muted">Weekly Words</div><strong>' + state.profile.weeklyWords + ' / ' + state.profile.weeklyGoal + '</strong><div class="progress-track"><div class="progress-fill" style="width:' + weeklyPct + '%"></div></div></div>' +
+      '</div><div class="mono" style="margin-top:6px;">Streak: ' + state.profile.streak + ' days · Local Auto-Save Active</div></div>';
+
+    html += '<div class="card"><div class="between"><h3>Your Manuscripts</h3><button class="btn outline sm" onclick="openCreateNovelModal()">+ New</button></div>';
+    activeNovels.forEach(function (n) {
+      var st = novelStats(n.id);
+      html += '<div class="card" style="margin:10px 0 0;cursor:pointer;" onclick="navigate(\'novel\',\'' + n.id + '\')">' +
+        '<div class="between"><strong>' + esc(n.title) + '</strong><span class="pill">' + esc(n.status) + '</span></div>' +
+        '<div class="muted" style="margin-top:4px;">' + esc(n.description) + '</div>' +
+        '<div class="mono" style="margin-top:6px;">' + esc(n.genre) + ' · ' + st.words + ' words · ' + st.chapters + ' ch</div></div>';
+    });
+    html += '</div>';
+
+    html += '<div class="card"><h3>Recent Activity</h3>';
+    state.activities.slice(0, 5).forEach(function (a) {
+      html += '<div class="between" style="padding:6px 0;border-bottom:1px solid rgba(37,50,86,0.4);">' +
+        '<span>' + esc(a.title) + '</span><span class="mono">' + esc(a.action) + ' · ' + a.words + 'w</span></div>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  window.openGoalsModal = function () {
+    openModal(
+      '<h3>Writing Targets</h3><div style="display:grid;gap:10px;margin-top:12px;">' +
+      '<input id="g_daily" class="input" type="number" value="' + state.profile.dailyGoal + '" />' +
+      '<input id="g_weekly" class="input" type="number" value="' + state.profile.weeklyGoal + '" />' +
+      '<div class="row" style="justify-content:flex-end;">' +
+      '<button class="btn outline" onclick="closeModal()">Cancel</button>' +
+      '<button class="btn" onclick="saveGoals()">Save</button></div></div>'
+    );
+  };
+  window.saveGoals = function () {
+    state.profile.dailyGoal = parseInt(document.getElementById("g_daily").value, 10) || 1500;
+    state.profile.weeklyGoal = parseInt(document.getElementById("g_weekly").value, 10) || 10000;
+    saveState(); closeModal(); render(); toast("Goals updated");
+  };
+
+  function renderLibrary() {
+    var list = state.novels.filter(function (n) {
+      var q = ui.libQuery.toLowerCase();
+      var mq = !q || n.title.toLowerCase().includes(q) || n.description.toLowerCase().includes(q) || n.genre.toLowerCase().includes(q);
+      var ms = ui.libStatus === "All" || n.status === ui.libStatus;
+      var mf = !ui.libFavOnly || n.favorite;
+      return mq && ms && mf;
+    });
+    var html = '<div class="between"><h2>Novel Library</h2><button class="btn sm" onclick="openCreateNovelModal()">+ New Novel</button></div>' +
+      '<input class="input" style="margin:10px 0;" placeholder="Search novels..." value="' + esc(ui.libQuery) + '" oninput="setLibQuery(this.value)" />' +
+      '<div class="chip-row">' +
+      '<button class="chip ' + (ui.libFavOnly ? 'active' : '') + '" onclick="toggleLibFav()">Favorites</button>' +
+      ['All','Planning','Drafting','Revising','Completed','Published'].map(function (s) {
+        return '<button class="chip ' + (ui.libStatus === s ? 'active' : '') + '" onclick="setLibStatus(\'' + s + '\')">' + s + '</button>';
+      }).join("") +
+      '</div>';
+
+    list.forEach(function (n) {
+      var st = novelStats(n.id);
+      html += '<div class="card">' +
+        '<div class="between"><div><strong style="cursor:pointer;font-family:var(--serif);font-size:1.08rem;" onclick="navigate(\'novel\',\'' + n.id + '\')">' + esc(n.title) + '</strong>' +
+        '<div class="mono">' + esc(n.genre) + ' · ' + st.words + ' words · ' + st.chapters + ' chapters</div></div>' +
+        '<div class="row">' +
+        '<button class="btn outline sm" onclick="toggleFavNovel(\'' + n.id + '\')">' + (n.favorite ? '★' : '☆') + '</button>' +
+        '<button class="btn outline sm" onclick="duplicateNovel(\'' + n.id + '\')">Copy</button>' +
+        '<button class="btn outline sm" onclick="navigate(\'novel\',\'' + n.id + '\')">Open</button>' +
+        '</div></div>' +
+        '<div class="muted" style="margin-top:6px;">' + esc(n.description) + '</div></div>';
+    });
+    return html;
+  }
+  window.setLibQuery = function (v) { ui.libQuery = v; render(); };
+  window.setLibStatus = function (v) { ui.libStatus = v; render(); };
+  window.toggleLibFav = function () { ui.libFavOnly = !ui.libFavOnly; render(); };
+  window.toggleFavNovel = function (id) {
+    var n = state.novels.find(function (x) { return x.id === id; });
+    if (n) { n.favorite = !n.favorite; saveState(); render(); }
+  };
+  window.duplicateNovel = function (id) {
+    var src = state.novels.find(function (x) { return x.id === id; });
+    if (!src) return;
+    var nid = makeId("novel");
+    var clone = Object.assign({}, src, { id: nid, title: src.title + " (Copy)", updatedAt: Date.now() });
+    state.novels.unshift(clone);
+    var volMap = {};
+    state.volumes.filter(function (v) { return v.novelId === id; }).forEach(function (v) {
+      var nv = makeId("vol"); volMap[v.id] = nv;
+      state.volumes.push(Object.assign({}, v, { id: nv, novelId: nid }));
+    });
+    state.chapters.filter(function (c) { return c.novelId === id; }).forEach(function (c) {
+      state.chapters.push(Object.assign({}, c, { id: makeId("chap"), novelId: nid, volumeId: volMap[c.volumeId] || "" }));
+    });
+    saveState(); render(); toast("Duplicated novel");
+  };
+
+  function renderNovelDetail() {
+    var novel = state.novels.find(function (n) { return n.id === ui.novelId; });
+    if (!novel) return '<div class="card"><p>Novel not found.</p><button class="btn" onclick="navigate(\'library\')">Back</button></div>';
+    var vols = state.volumes.filter(function (v) { return v.novelId === novel.id; }).sort(function (a,b) { return a.order - b.order; });
+    var chaps = state.chapters.filter(function (c) { return c.novelId === novel.id; }).sort(function (a,b) { return a.order - b.order; });
+    var st = novelStats(novel.id);
+
+    var html = '<div class="row" style="margin-bottom:10px;"><button class="btn outline sm" onclick="navigate(\'library\')">← Library</button>' +
+      '<button class="btn outline sm" onclick="openEditNovelModal(\'' + novel.id + '\')">Edit Metadata</button>' +
+      '<button class="btn outline sm" onclick="exportNovelTxt(\'' + novel.id + '\')">Export TXT</button>' +
+      '<button class="btn outline sm" onclick="exportNovelHtml(\'' + novel.id + '\')">Export HTML</button></div>';
+
+    html += '<div class="hero-card"><span class="pill">' + esc(novel.status) + '</span> <span class="pill">' + esc(novel.genre) + '</span>' +
+      '<h2 style="margin-top:8px;">' + esc(novel.title) + '</h2>' +
+      (novel.subtitle ? '<div class="muted">' + esc(novel.subtitle) + '</div>' : '') +
+      '<p class="muted">' + esc(novel.description) + '</p>' +
+      '<div class="mono">' + st.words + ' / ' + novel.targetWords + ' words · ' + chaps.length + ' chapters · ' + vols.length + ' volumes</div>' +
+      '<div class="row" style="margin-top:12px;">' +
+      (chaps[0] ? '<button class="btn" onclick="navigate(\'editor\',\'' + novel.id + '\',\'' + chaps[0].id + '\')">Open Editor</button>' : '') +
+      '<button class="btn outline" onclick="createChapterPrompt(\'' + novel.id + '\')">+ Add Chapter</button>' +
+      '<button class="btn outline" onclick="createVolumePrompt(\'' + novel.id + '\')">+ Add Volume</button>' +
+      '</div></div>';
+
+    html += '<div class="card"><div class="between"><h3>Chapters (' + chaps.length + ')</h3><span class="mono">' + st.words + ' total words</span></div>';
+    chaps.forEach(function (ch, idx) {
+      var vol = vols.find(function (v) { return v.id === ch.volumeId; });
+      var chWords = countWords(ch.content);
+      var chTarget = ch.targetWords || 2500;
+      var chPct = Math.min(100, Math.round((chWords / Math.max(1, chTarget)) * 100));
+      html += '<div class="card" style="margin:8px 0 0;">' +
+        '<div class="between">' +
+        '<div style="cursor:pointer;flex:1;" onclick="navigate(\'editor\',\'' + novel.id + '\',\'' + ch.id + '\')">' +
+        '<span class="pill">' + esc(ch.status) + '</span> <span class="mono">' + (vol ? esc(vol.title) : 'Unassigned') + '</span>' +
+        '<div style="font-family:var(--serif);font-size:1.04rem;margin-top:4px;">' + esc(ch.title) + '</div>' +
+        '<div class="mono" style="margin-top:4px;" data-chapter-words="' + ch.id + '">' + chWords + ' / ' + chTarget + ' words · ' + String(ch.content || "").length + ' chars</div>' +
+        '<div class="progress-track" style="margin-top:6px;"><div class="progress-fill" style="width:' + chPct + '%"></div></div>' +
+        '</div>' +
+        '<div class="row">' +
+        (idx > 0 ? '<button class="btn outline sm" onclick="moveChap(\'' + novel.id + '\',' + idx + ',-1)">↑</button>' : '') +
+        (idx < chaps.length - 1 ? '<button class="btn outline sm" onclick="moveChap(\'' + novel.id + '\',' + idx + ',1)">↓</button>' : '') +
+        '<button class="btn outline sm" onclick="navigate(\'editor\',\'' + novel.id + '\',\'' + ch.id + '\')">Write</button>' +
+        '</div></div></div>';
+    });
+    html += '</div>';
+
+    html += '<div class="card"><h3>Volumes</h3>';
+    vols.forEach(function (v) {
+      var vChaps = chaps.filter(function (c) { return c.volumeId === v.id; });
+      var vWords = vChaps.reduce(function (acc, c) { return acc + countWords(c.content); }, 0);
+      html += '<div class="between" style="padding:8px 0;border-bottom:1px solid var(--border);">' +
+        '<div><strong>' + esc(v.title) + '</strong><div class="muted">' + esc(v.summary) + '</div>' +
+        '<div class="mono">' + vChaps.length + ' chapters · ' + vWords + ' words</div></div>' +
+        '<button class="btn outline sm" onclick="deleteVol(\'' + v.id + '\')">Remove</button></div>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  window.openEditNovelModal = function (id) {
+    var n = state.novels.find(function (x) { return x.id === id; }); if (!n) return;
+    openModal(
+      '<h3>Edit Novel</h3><div style="display:grid;gap:8px;margin-top:10px;">' +
+      '<input id="en_title" class="input" value="' + esc(n.title) + '" />' +
+      '<input id="en_genre" class="input" value="' + esc(n.genre) + '" />' +
+      '<select id="en_status" class="input">' +
+      ['Planning','Drafting','Revising','Completed','Published'].map(function (s) {
+        return '<option ' + (n.status === s ? 'selected' : '') + '>' + s + '</option>';
+      }).join("") + '</select>' +
+      '<textarea id="en_desc" rows="3">' + esc(n.description) + '</textarea>' +
+      '<div class="row" style="justify-content:flex-end;">' +
+      '<button class="btn outline" onclick="closeModal()">Cancel</button>' +
+      '<button class="btn" onclick="saveEditNovel(\'' + id + '\')">Save</button></div></div>'
+    );
+  };
+  window.saveEditNovel = function (id) {
+    var n = state.novels.find(function (x) { return x.id === id; }); if (!n) return;
+    n.title = document.getElementById("en_title").value.trim() || n.title;
+    n.genre = document.getElementById("en_genre").value.trim() || n.genre;
+    n.status = document.getElementById("en_status").value;
+    n.description = document.getElementById("en_desc").value;
+    saveState(); closeModal(); render(); toast("Novel updated");
+  };
+
+  window.createChapterPrompt = function (nid) {
+    var vols = state.volumes.filter(function (v) { return v.novelId === nid; });
+    openModal(
+      '<h3>New Chapter</h3><div style="display:grid;gap:10px;margin-top:10px;">' +
+      '<input id="nc_title" class="input" placeholder="Chapter Title" value="Chapter ' + (state.chapters.filter(function (c) { return c.novelId === nid; }).length + 1) + '" />' +
+      '<select id="nc_vol" class="input">' + vols.map(function (v) { return '<option value="' + v.id + '">' + esc(v.title) + '</option>'; }).join("") + '</select>' +
+      '<div class="row" style="justify-content:flex-end;"><button class="btn outline" onclick="closeModal()">Cancel</button><button class="btn" onclick="addChapterNow(\'' + nid + '\')">Create</button></div></div>'
+    );
+  };
+  window.addChapterNow = function (nid) {
+    var title = document.getElementById("nc_title").value.trim() || "New Chapter";
+    var vid = (document.getElementById("nc_vol") || {}).value || "";
+    var cid = makeId("chap");
+    var count = state.chapters.filter(function (c) { return c.novelId === nid; }).length;
+    state.chapters.push({ id: cid, novelId: nid, volumeId: vid, title: title, status: "Draft", summary: "", notes: "", content: "", order: count, updatedAt: Date.now() });
+    saveState(); closeModal(); navigate("editor", nid, cid);
+  };
+  window.createVolumePrompt = function (nid) {
+    openModal(
+      '<h3>New Volume</h3><div style="display:grid;gap:10px;margin-top:10px;">' +
+      '<input id="nv_title" class="input" placeholder="Volume Title" />' +
+      '<textarea id="nv_sum" rows="2" placeholder="Volume Arc"></textarea>' +
+      '<div class="row" style="justify-content:flex-end;"><button class="btn outline" onclick="closeModal()">Cancel</button><button class="btn" onclick="addVolNow(\'' + nid + '\')">Save</button></div></div>'
+    );
+  };
+  window.addVolNow = function (nid) {
+    var t = document.getElementById("nv_title").value.trim() || "New Volume";
+    var s = document.getElementById("nv_sum").value.trim();
+    state.volumes.push({ id: makeId("vol"), novelId: nid, title: t, summary: s, order: state.volumes.length });
+    saveState(); closeModal(); render();
+  };
+  window.deleteVol = function (vid) {
+    state.chapters.forEach(function (c) { if (c.volumeId === vid) c.volumeId = ""; });
+    state.volumes = state.volumes.filter(function (v) { return v.id !== vid; });
+    saveState(); render(); toast("Volume removed; chapters preserved");
+  };
+  window.moveChap = function (nid, idx, dir) {
+    var chaps = state.chapters.filter(function (c) { return c.novelId === nid; }).sort(function (a,b) { return a.order - b.order; });
+    var target = idx + dir;
+    if (target < 0 || target >= chaps.length) return;
+    var tmp = chaps[idx].order;
+    chaps[idx].order = chaps[target].order;
+    chaps[target].order = tmp;
+    saveState(); render();
+  };
+
+  function renderEditor() {
+    var novel = state.novels.find(function (n) { return n.id === ui.novelId; });
+    var ch = state.chapters.find(function (c) { return c.id === ui.chapterId; });
+    if (!ch) return '<div class="card"><p>Chapter not found.</p><button class="btn" onclick="navigate(\'dashboard\')">Back</button></div>';
+    var words = countWords(ch.content);
+    var sprintText = ui.pomodoroSec > 0 ? Math.floor(ui.pomodoroSec / 60) + ":" + String(ui.pomodoroSec % 60).padStart(2, "0") : "25m Sprint";
+
+    return '<div class="editor-wrap" style="margin:-16px;height:100vh;">' +
+      (!ui.focusMode ?
+        '<div class="topbar" style="padding:8px 12px;">' +
+        '<div class="row"><button class="btn outline sm" onclick="navigate(\'novel\',\'' + ch.novelId + '\')">← Back</button>' +
+        '<div><div style="font-size:0.75rem;color:var(--silver);">' + esc(novel ? novel.title : "Manuscript") + '</div>' +
+        '<div class="mono" id="ed-words">' + words + ' words · Saved locally</div></div></div>' +
+        '<div class="row">' +
+        '<button class="btn outline sm" onclick="openChapterListModal(\'' + ch.novelId + '\')">Chapters</button>' +
+        '<button class="btn outline sm" onclick="editorUndo()">Undo</button>' +
+        '<button class="btn outline sm" onclick="togglePomodoro()">' + sprintText + '</button>' +
+        '<button class="btn outline sm" onclick="togglePaperTheme()">Paper</button>' +
+        '<button class="btn outline sm" onclick="toggleFocusMode()">Focus</button>' +
+        '</div></div>'
+      : '<div class="between" style="padding:8px 14px;background:var(--navy);"><span class="mono" id="ed-words">' + words + ' words</span><button class="btn outline sm" onclick="toggleFocusMode()">Exit Focus</button></div>') +
+      (!ui.focusMode ?
+        '<div class="editor-toolbar">' +
+        '<button class="btn outline sm" onclick="wrapEditorText(\'**\',\'**\')"><b>B</b></button>' +
+        '<button class="btn outline sm" onclick="wrapEditorText(\'*\',\'*\')"><i>I</i></button>' +
+        '<button class="btn outline sm" onclick="prefixEditorLine(\'# \')">H1</button>' +
+        '<button class="btn outline sm" onclick="prefixEditorLine(\'## \')">H2</button>' +
+        '<button class="btn outline sm" onclick="prefixEditorLine(\'> \')">Quote</button>' +
+        '<button class="btn outline sm" onclick="wrapEditorText(\'\\n\\n* * *\\n\\n\',\'\')">Break</button>' +
+        '<button class="btn outline sm" onclick="openFindReplaceModal()">Find/Replace</button>' +
+        '</div>' : '') +
+      '<div class="editor-surface">' +
+      '<div style="max-width:740px;margin:0 auto;">' +
+      '<input id="ed-title" class="editor-title-input" value="' + esc(ch.title) + '" oninput="onEditorChange()" />' +
+      '<textarea id="ed-body" class="editor-body-input" style="font-size:' + (state.profile.fontSizePx || 17) + 'px;" oninput="onEditorChange()">' + esc(ch.content) + '</textarea>' +
+      '</div></div></div>';
+  }
+
+  window.openChapterListModal = function (nid) {
+    var chaps = state.chapters.filter(function (c) { return c.novelId === nid; }).sort(function (a,b) { return a.order - b.order; });
+    var total = chaps.reduce(function (acc, c) { return acc + countWords(c.content); }, 0);
+    var rows = chaps.map(function (c, i) {
+      var wc = countWords(c.content);
+      var active = c.id === ui.chapterId;
+      return '<div class="card" style="margin:6px 0 0;cursor:pointer;border-color:' + (active ? 'var(--blue)' : 'var(--border)') + ';" onclick="closeModal();navigate(\'editor\',\'' + nid + '\',\'' + c.id + '\')">' +
+        '<div class="between"><strong>' + (i + 1) + '. ' + esc(c.title) + '</strong><span class="mono">' + wc + ' words</span></div>' +
+        '<div class="muted">' + String(c.content || "").length + ' chars · ' + esc(c.status) + '</div></div>';
+    }).join("");
+    openModal(
+      '<div class="between"><h3>Chapter List</h3><span class="mono">' + total + ' total words</span></div>' +
+      '<div style="max-height:55vh;overflow-y:auto;margin-top:8px;">' + rows + '</div>' +
+      '<div class="row" style="justify-content:flex-end;margin-top:12px;"><button class="btn outline" onclick="closeModal()">Close</button></div>'
+    );
+  };
+
+  window.onEditorChange = function () {
+    var ch = state.chapters.find(function (c) { return c.id === ui.chapterId; }); if (!ch) return;
+    var prevWords = countWords(ch.content);
+    ch.title = document.getElementById("ed-title").value;
+    ch.content = document.getElementById("ed-body").value;
+    ch.updatedAt = Date.now();
+    var newWords = countWords(ch.content);
+    ch.wordCount = newWords;
+    if (newWords > prevWords) {
+      var delta = newWords - prevWords;
+      state.profile.todayWords += delta;
+      state.profile.weeklyWords += delta;
+    }
+    if (ui.undoStack[ui.undoStack.length - 1] !== ch.content) {
+      ui.undoStack.push(ch.content);
+      if (ui.undoStack.length > 40) ui.undoStack.shift();
+    }
+    saveState();
+    var el = document.getElementById("ed-words");
+    if (el) el.textContent = newWords + " words · Saved locally";
+  };
+
+  window.editorUndo = function () {
+    if (ui.undoStack.length <= 1) return;
+    ui.redoStack.push(ui.undoStack.pop());
+    var prev = ui.undoStack[ui.undoStack.length - 1];
+    var body = document.getElementById("ed-body");
+    if (body) { body.value = prev; onEditorChange(); }
+  };
+
+  window.wrapEditorText = function (pre, suf) {
+    var ta = document.getElementById("ed-body"); if (!ta) return;
+    var s = ta.selectionStart, e = ta.selectionEnd;
+    var sel = ta.value.slice(s, e);
+    ta.value = ta.value.slice(0, s) + pre + sel + suf + ta.value.slice(e);
+    onEditorChange();
+  };
+  window.prefixEditorLine = function (pre) {
+    var ta = document.getElementById("ed-body"); if (!ta) return;
+    var s = ta.selectionStart;
+    var ls = ta.value.lastIndexOf("\n", Math.max(0, s - 1)) + 1;
+    ta.value = ta.value.slice(0, ls) + pre + ta.value.slice(ls);
+    onEditorChange();
+  };
+  window.toggleFocusMode = function () { ui.focusMode = !ui.focusMode; render(); };
+  window.togglePaperTheme = function () { state.profile.parchmentMode = !state.profile.parchmentMode; saveState(); render(); };
+  window.togglePomodoro = function () {
+    if (ui.pomodoroTimer) {
+      clearInterval(ui.pomodoroTimer); ui.pomodoroTimer = null; ui.pomodoroSec = 0; render(); toast("Sprint paused");
+    } else {
+      ui.pomodoroSec = 25 * 60;
+      ui.pomodoroTimer = setInterval(function () {
+        ui.pomodoroSec--;
+        if (ui.pomodoroSec <= 0) { clearInterval(ui.pomodoroTimer); ui.pomodoroTimer = null; toast("25m Sprint complete!"); }
+        if (ui.route === "editor") render();
+      }, 1000);
+      render();
+    }
+  };
+  window.openFindReplaceModal = function () {
+    openModal(
+      '<h3>Find & Replace</h3><div style="display:grid;gap:10px;margin-top:10px;">' +
+      '<input id="fr_find" class="input" placeholder="Find text..." />' +
+      '<input id="fr_rep" class="input" placeholder="Replace with..." />' +
+      '<div class="row" style="justify-content:flex-end;"><button class="btn outline" onclick="closeModal()">Cancel</button>' +
+      '<button class="btn" onclick="applyFindReplace()">Replace All</button></div></div>'
+    );
+  };
+  window.applyFindReplace = function () {
+    var f = document.getElementById("fr_find").value;
+    var r = document.getElementById("fr_rep").value;
+    var ch = state.chapters.find(function (c) { return c.id === ui.chapterId; });
+    if (ch && f) {
+      ch.content = ch.content.split(f).join(r);
+      saveState(); closeModal(); render(); toast("Replaced occurrences");
+    }
+  };
+
+  function renderWorkspace() {
+    var html = '<h2>Writing Workspace</h2><div class="chip-row">' +
+      [['characters','Characters'],['world','Worldbuilding'],['planning','Story Planning'],['notes','Quick Notes']].map(function (t) {
+        return '<button class="chip ' + (ui.workspaceTab === t[0] ? 'active' : '') + '" onclick="setWsTab(\'' + t[0] + '\')">' + t[1] + '</button>';
+      }).join("") + '</div>';
+
+    if (ui.workspaceTab === "characters") {
+      html += '<button class="btn sm" style="margin-bottom:10px;" onclick="openCharModal()">+ Add Character</button>';
+      state.characters.forEach(function (c) {
+        html += '<div class="card"><div class="between"><strong>' + esc(c.name) + '</strong><span class="pill">' + esc(c.role) + '</span></div>' +
+          '<div class="muted" style="margin-top:6px;"><strong>Appearance:</strong> ' + esc(c.appearance) + '</div>' +
+          '<div class="muted"><strong>Motivations:</strong> ' + esc(c.motivations) + '</div>' +
+          '<div class="muted"><strong>Arc:</strong> ' + esc(c.arc) + '</div></div>';
+      });
+    } else if (ui.workspaceTab === "world") {
+      html += '<button class="btn sm" style="margin-bottom:10px;" onclick="openWorldModal()">+ Add Lore Entry</button>';
+      state.worldEntries.forEach(function (w) {
+        html += '<div class="card"><span class="pill">' + esc(w.category) + '</span><h3 style="margin-top:6px;">' + esc(w.title) + '</h3><div class="muted">' + esc(w.summary) + '</div><p class="muted">' + esc(w.details) + '</p></div>';
+      });
+    } else if (ui.workspaceTab === "planning") {
+      html += '<button class="btn sm" style="margin-bottom:10px;" onclick="openPlanModal()">+ Add Plot Card</button>';
+      state.storyPlans.forEach(function (p) {
+        html += '<div class="card"><span class="pill">' + esc(p.kind) + '</span><h3 style="margin-top:6px;">' + esc(p.title) + '</h3><div class="muted">' + esc(p.description) + '</div></div>';
+      });
+    } else {
+      html += '<button class="btn sm" style="margin-bottom:10px;" onclick="openNoteModal()">+ Capture Quick Note</button>';
+      state.quickNotes.forEach(function (q) {
+        html += '<div class="card"><span class="pill">Inbox</span><h3 style="margin-top:6px;">' + esc(q.title) + '</h3><div class="muted">' + esc(q.body) + '</div></div>';
+      });
+    }
+    return html;
+  }
+  window.setWsTab = function (t) { ui.workspaceTab = t; render(); };
+  window.openCharModal = function () {
+    openModal('<h3>New Character</h3><div style="display:grid;gap:8px;margin-top:10px;">' +
+      '<input id="wc_name" class="input" placeholder="Name" /><input id="wc_role" class="input" placeholder="Role" />' +
+      '<input id="wc_app" class="input" placeholder="Appearance" /><input id="wc_mot" class="input" placeholder="Motivations" />' +
+      '<input id="wc_arc" class="input" placeholder="Character Arc" />' +
+      '<div class="row" style="justify-content:flex-end;"><button class="btn outline" onclick="closeModal()">Cancel</button><button class="btn" onclick="saveChar()">Save</button></div></div>');
+  };
+  window.saveChar = function () {
+    state.characters.unshift({ id: makeId("char"), novelId: ui.novelId, name: document.getElementById("wc_name").value || "Character", role: document.getElementById("wc_role").value, appearance: document.getElementById("wc_app").value, motivations: document.getElementById("wc_mot").value, arc: document.getElementById("wc_arc").value });
+    saveState(); closeModal(); render();
+  };
+  window.openWorldModal = function () {
+    openModal('<h3>New Lore Entry</h3><div style="display:grid;gap:8px;margin-top:10px;">' +
+      '<input id="ww_cat" class="input" value="Locations" placeholder="Category" /><input id="ww_title" class="input" placeholder="Title" />' +
+      '<textarea id="ww_sum" rows="3" placeholder="Summary & Details"></textarea>' +
+      '<div class="row" style="justify-content:flex-end;"><button class="btn outline" onclick="closeModal()">Cancel</button><button class="btn" onclick="saveWorld()">Save</button></div></div>');
+  };
+  window.saveWorld = function () {
+    state.worldEntries.unshift({ id: makeId("w"), novelId: ui.novelId, category: document.getElementById("ww_cat").value, title: document.getElementById("ww_title").value || "Lore", summary: document.getElementById("ww_sum").value, details: "" });
+    saveState(); closeModal(); render();
+  };
+  window.openPlanModal = function () {
+    openModal('<h3>New Story Plan</h3><div style="display:grid;gap:8px;margin-top:10px;">' +
+      '<input id="wp_kind" class="input" value="Story Outline" /><input id="wp_title" class="input" placeholder="Title" />' +
+      '<textarea id="wp_desc" rows="3" placeholder="Plot beats..."></textarea>' +
+      '<div class="row" style="justify-content:flex-end;"><button class="btn outline" onclick="closeModal()">Cancel</button><button class="btn" onclick="savePlan()">Save</button></div></div>');
+  };
+  window.savePlan = function () {
+    state.storyPlans.push({ id: makeId("sp"), novelId: ui.novelId, kind: document.getElementById("wp_kind").value, title: document.getElementById("wp_title").value || "Beat", description: document.getElementById("wp_desc").value, order: state.storyPlans.length + 1 });
+    saveState(); closeModal(); render();
+  };
+  window.openNoteModal = function () {
+    openModal('<h3>Quick Note</h3><div style="display:grid;gap:8px;margin-top:10px;">' +
+      '<input id="wn_title" class="input" placeholder="Title" /><textarea id="wn_body" rows="3" placeholder="Idea..."></textarea>' +
+      '<div class="row" style="justify-content:flex-end;"><button class="btn outline" onclick="closeModal()">Cancel</button><button class="btn" onclick="saveNote()">Save</button></div></div>');
+  };
+  window.saveNote = function () {
+    state.quickNotes.unshift({ id: makeId("qn"), title: document.getElementById("wn_title").value || "Note", body: document.getElementById("wn_body").value, inbox: true });
+    saveState(); closeModal(); render();
+  };
+
+  function downloadFile(filename, content, mime) {
+    var blob = new Blob([content], { type: mime });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 200);
+  }
+
+  window.exportNovelTxt = function (id) {
+    var n = state.novels.find(function (x) { return x.id === id; }); if (!n) return;
+    var chaps = state.chapters.filter(function (c) { return c.novelId === id; }).sort(function (a,b) { return a.order - b.order; });
+    var txt = n.title.toUpperCase() + "\nBy " + state.profile.penName + "\n\n" + chaps.map(function (c) { return c.title + "\n\n" + c.content; }).join("\n\n* * *\n\n");
+    downloadFile(n.title.replace(/[^a-z0-9]+/gi, "_") + ".txt", txt, "text/plain");
+    toast("Exported TXT manuscript");
+  };
+  window.exportNovelMd = function (id) {
+    var n = state.novels.find(function (x) { return x.id === id; }); if (!n) return;
+    var chaps = state.chapters.filter(function (c) { return c.novelId === id; }).sort(function (a,b) { return a.order - b.order; });
+    var md = "# " + n.title + "\n*By " + state.profile.penName + "*\n\n---\n\n" + chaps.map(function (c) { return "## " + c.title + "\n\n" + c.content; }).join("\n\n---\n\n");
+    downloadFile(n.title.replace(/[^a-z0-9]+/gi, "_") + ".md", md, "text/markdown");
+    toast("Exported Markdown");
+  };
+  window.exportNovelHtml = function (id) {
+    var n = state.novels.find(function (x) { return x.id === id; }); if (!n) return;
+    var chaps = state.chapters.filter(function (c) { return c.novelId === id; }).sort(function (a,b) { return a.order - b.order; });
+    var body = chaps.map(function (c) { return "<h2>" + esc(c.title) + "</h2><p>" + esc(c.content).replace(/\n\n/g, "</p><p>") + "</p>"; }).join("<hr/>");
+    var html = "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>" + esc(n.title) + "</title></head><body style='font-family:Georgia,serif;max-width:720px;margin:40px auto;line-height:1.7;'><h1>" + esc(n.title) + "</h1><p><em>By " + esc(state.profile.penName) + "</em></p><hr/>" + body + "</body></html>";
+    downloadFile(n.title.replace(/[^a-z0-9]+/gi, "_") + ".html", html, "text/html");
+    toast("Exported HTML manuscript");
+  };
+  window.exportLibraryJson = function () {
+    downloadFile("MyNovel_Library_Backup.json", JSON.stringify(state, null, 2), "application/json");
+    toast("Downloaded full JSON backup");
+  };
+  window.handleImportFile = function (input) {
+    var file = input.files && input.files[0]; if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      var text = String(ev.target.result || "");
+      if (file.name.toLowerCase().endsWith(".json")) {
+        try {
+          var parsed = JSON.parse(text);
+          if (parsed && Array.isArray(parsed.novels)) {
+            state = parsed; saveState(); render(); toast("Restored JSON backup");
+            return;
+          }
+        } catch (e) {}
+      }
+      var nid = makeId("novel");
+      var cid = makeId("chap");
+      var title = file.name.replace(/\.[^.]+$/, "");
+      state.novels.unshift({ id: nid, title: title, subtitle: "", genre: "Imported", status: "Drafting", collection: "Imported", description: "Imported from " + file.name, targetWords: 80000, favorite: false, archived: false, updatedAt: Date.now() });
+      state.chapters.push({ id: cid, novelId: nid, volumeId: "", title: "Chapter I", status: "Draft", summary: "", notes: "", content: text, order: 0, updatedAt: Date.now() });
+      saveState(); render(); toast("Imported " + file.name);
+    };
+    reader.readAsText(file);
+  };
+
+  window.downloadAppHtml = function () {
+    var clone = document.documentElement.cloneNode(true);
+    var vr = clone.querySelector("#view-root");
+    if (vr) vr.innerHTML = "";
+    var mb = clone.querySelector("#modal-box");
+    if (mb) mb.innerHTML = "";
+    var mbWrap = clone.querySelector("#modal-backdrop");
+    if (mbWrap) mbWrap.classList.remove("open");
+    var tst = clone.querySelector("#toast");
+    if (tst) { tst.textContent = ""; tst.classList.remove("show"); }
+    var htmlDoc = "<!DOCTYPE html>\n" + clone.outerHTML;
+    downloadFile("index.html", htmlDoc, "text/html");
+    toast("Downloaded index.html");
+  };
+
+  function renderBackup() {
+    var primary = state.novels[0];
+    return '<h2>Backup, Export & Import</h2>' +
+      '<div class="card"><h3>Download App & Export Manuscript</h3><div class="muted">Offline-ready downloads compatible with HTML-to-APK and local storage.</div>' +
+      '<div class="row" style="margin-top:12px;">' +
+      '<button class="btn sm" onclick="downloadAppHtml()">Download index.html</button>' +
+      (primary ? '<button class="btn sm" onclick="exportNovelTxt(\'' + primary.id + '\')">Export TXT</button>' +
+        '<button class="btn sm" onclick="exportNovelMd(\'' + primary.id + '\')">Export MD</button>' +
+        '<button class="btn sm" onclick="exportNovelHtml(\'' + primary.id + '\')">Export HTML</button>' : '') +
+      '<button class="btn outline sm" onclick="exportLibraryJson()">Full JSON Backup</button></div></div>' +
+      '<div class="card"><h3>Import Manuscript or Restore JSON</h3>' +
+      '<p class="muted">Import TXT, Markdown, HTML, or restore a previously saved JSON library backup.</p>' +
+      '<input type="file" accept=".txt,.md,.html,.json" onchange="handleImportFile(this)" class="input" /></div>';
+  }
+
+  function renderSearch() {
+    var q = ui.searchQuery.trim().toLowerCase();
+    var hits = [];
+    if (q) {
+      state.novels.forEach(function (n) { if (n.title.toLowerCase().includes(q) || n.description.toLowerCase().includes(q)) hits.push({ cat: "Novel", title: n.title, sub: n.genre, click: "navigate('novel','" + n.id + "')" }); });
+      state.chapters.forEach(function (c) { if (c.title.toLowerCase().includes(q) || c.content.toLowerCase().includes(q)) hits.push({ cat: "Chapter", title: c.title, sub: countWords(c.content) + " words", click: "navigate('editor','" + c.novelId + "','" + c.id + "')" }); });
+      state.characters.forEach(function (c) { if (c.name.toLowerCase().includes(q) || c.motivations.toLowerCase().includes(q)) hits.push({ cat: "Character", title: c.name, sub: c.role, click: "ui.workspaceTab='characters';navigate('workspace')" }); });
+    }
+    var html = '<h2>Global Search</h2><input class="input" style="margin:10px 0;" placeholder="Search novels, chapters, characters..." value="' + esc(ui.searchQuery) + '" oninput="setSearchQ(this.value)" />';
+    hits.forEach(function (h) {
+      html += '<div class="card" style="cursor:pointer;" onclick="' + h.click + '"><div class="between"><strong>' + esc(h.title) + '</strong><span class="pill">' + esc(h.cat) + '</span></div><div class="mono">' + esc(h.sub) + '</div></div>';
+    });
+    return html;
+  }
+  window.setSearchQ = function (v) { ui.searchQuery = v; render(); };
+
+  function renderProfile() {
+    return '<h2>Author Profile & Settings</h2><div class="card"><div style="display:grid;gap:10px;">' +
+      '<label class="muted">Pen Name</label><input id="pf_name" class="input" value="' + esc(state.profile.penName) + '" />' +
+      '<label class="muted">Bio</label><textarea id="pf_bio" rows="2">' + esc(state.profile.bio) + '</textarea>' +
+      '<label class="muted">Editor Font Size (px)</label><input id="pf_size" class="input" type="number" value="' + (state.profile.fontSizePx || 17) + '" />' +
+      '<div class="row"><button class="btn" onclick="saveProfile()">Save Profile</button>' +
+      '<button class="btn outline" onclick="togglePaperTheme()">Toggle Parchment Paper</button></div></div></div>';
+  }
+  window.saveProfile = function () {
+    state.profile.penName = document.getElementById("pf_name").value.trim() || state.profile.penName;
+    state.profile.bio = document.getElementById("pf_bio").value;
+    state.profile.fontSizePx = Math.max(13, Math.min(24, parseInt(document.getElementById("pf_size").value, 10) || 17));
+    saveState(); render(); toast("Profile saved");
+  };
+
+  function render() {
+    var root = document.getElementById("view-root");
+    if (ui.route === "dashboard") root.innerHTML = renderDashboard();
+    else if (ui.route === "library") root.innerHTML = renderLibrary();
+    else if (ui.route === "novel") root.innerHTML = renderNovelDetail();
+    else if (ui.route === "editor") root.innerHTML = renderEditor();
+    else if (ui.route === "workspace") root.innerHTML = renderWorkspace();
+    else if (ui.route === "backup") root.innerHTML = renderBackup();
+    else if (ui.route === "search") root.innerHTML = renderSearch();
+    else if (ui.route === "profile") root.innerHTML = renderProfile();
+  }
+
+  saveState();
+  render();
+})();
+</script>
+</body>
+</html>
